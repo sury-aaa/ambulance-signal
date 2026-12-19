@@ -17,16 +17,57 @@ I also added frames from a traffic video with no ambulance as negative examples,
 
 ## Run it
 ```
-pip install ultralytics opencv-python pygame
+python -m pip install -r requirements.txt
 python demo.py            # Pygame simulation
 python detect_video.py    # detection on a video (needs traffic.mp4 and best.pt)
-python signal_controller.py   # controller self-test
+python signal_controller.py   # controller transition trace
 ```
 The trained model (`best.pt`) and videos are not included in the repo.
 
+## System Architecture
+
+```mermaid
+flowchart TD
+    A[Traffic video] --> B[YOLOv8 object detectors]
+    B --> C[Ambulance detection]
+    B --> D[Vehicle counting]
+    C --> E[Consecutive-frame confirmation]
+    E --> F[Lane priority request]
+    F --> G[SignalController state machine]
+    G --> H[Signal overlay / output video]
+    I[Pygame simulated ambulances] --> G
+    G --> J[Pygame traffic lights]
+```
+
+The video pipeline (`detect_video.py`) and the Pygame demo (`demo.py`) are separate entry points that reuse `SignalController`. The demo uses simulated detection rather than YOLO. In `detect_video.py`, `TEST_FORCE` currently injects a synthetic ambulance event from 4s to 12s; set it to `None` when evaluating genuine detections.
+
+## Automated Testing
+
+The signal controller is tested using Python's built-in
+unittest framework.
+
+The test suite contains 17 tests covering:
+
+- Normal traffic signal transitions
+- Ambulance priority handling
+- Minimum yellow duration
+- All-red priority clearance
+- Priority release
+- Lane configuration validation
+- Prevention of simultaneous green signals
+- Regression testing
+
+Run the test suite:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions automatically executes the controller tests on pushes and pull requests. The tests cover the controller state machine; they do not validate the trained model, video pipeline, or physical traffic safety.
+
 ## Limitations
 - Small training set; it can miss ambulances at a distance or at unusual angles.
-- The controller serves one ambulance at a time.
+- The controller serves one ambulance at a time and normal-cycle transitions do not currently include an all-red clearance interval.
 - The Pygame demo simulates the camera; it does not run YOLO.
 - This is a learning project, not a safety-certified traffic system.
 
