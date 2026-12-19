@@ -24,6 +24,31 @@ python signal_controller.py   # controller self-test
 ```
 The trained model (`best.pt`) and videos are not included in the repo.
 
+## Automated Testing
+
+The signal controller is tested using Python's built-in
+unittest framework.
+
+The test suite contains 17 tests covering:
+
+- Normal traffic signal transitions
+- Ambulance priority handling
+- Minimum yellow duration
+- All-red priority clearance
+- Priority release
+- Lane configuration validation
+- Prevention of simultaneous green signals
+- Regression testing
+
+Run the test suite:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions automatically executes the tests on pushes
+and pull requests.
+
 ## Limitations
 - Small training set; it can miss ambulances at a distance or at unusual angles.
 - The controller serves one ambulance at a time.
@@ -35,3 +60,17 @@ Siren audio detection, multi-ambulance handling, and a hardware demo with LEDs.
 
 ## Credits
 Ambulance dataset: [Ambulance Dataset on Roboflow Universe](https://universe.roboflow.com/yeu/ambulance-9pu8m), CC BY 4.0. Model: Ultralytics YOLOv8.
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    A[Traffic Video] --> B[YOLOv8 Detection]
+    B --> C[Ambulance Detection]
+    B --> D[Vehicle Counting]
+    C --> E[Lane Priority Logic]
+    E --> F[Signal Controller]
+    F --> G[Traffic Signal Output]
+    H[Pygame Simulation] --> F
+    F --> I[Visual Simulation]
+```
