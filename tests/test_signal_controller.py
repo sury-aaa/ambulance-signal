@@ -9,6 +9,8 @@ class TestSignalController(unittest.TestCase):
         self.lanes = ["Lane 1", "Lane 2", "Lane 3"]
         self.controller = SignalController(self.lanes)
 
+    # Original unit tests
+
     def test_initial_state(self):
         signals = self.controller.update(now=0)
 
@@ -135,6 +137,33 @@ class TestSignalController(unittest.TestCase):
             )
 
             self.assertLessEqual(green_count, 1)
+
+    # New regression tests
+
+    def test_empty_lanes_rejected(self):
+        with self.assertRaises(ValueError):
+            SignalController([])
+
+    def test_duplicate_lanes_rejected(self):
+        with self.assertRaises(ValueError):
+            SignalController(["Lane 1", "Lane 1"])
+
+    def test_priority_releases_for_another_lane(self):
+        self.controller.update(now=0)
+        self.controller.update("Lane 1", now=1)
+
+        signals = self.controller.update("Lane 2", now=5)
+
+        self.assertEqual(signals["Lane 1"], YELLOW)
+
+    def test_returning_ambulance_does_not_skip_yellow(self):
+        self.controller.update(now=0)
+        self.controller.update("Lane 1", now=1)
+        self.controller.update(now=5)
+
+        signals = self.controller.update("Lane 1", now=6)
+
+        self.assertEqual(signals["Lane 1"], YELLOW)
 
 
 if __name__ == "__main__":
